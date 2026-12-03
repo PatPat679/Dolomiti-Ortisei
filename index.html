@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dolomiti da Ortisei · v3.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: segnaletica di pista, asciutta e utile, letta col casco in testa
+   IDEA: la cartina piste stampata dell'ufficio skipass, ma che risponde
+   PICTURE: la mappa schematica Sellaronda + Fassa, col percorso evidenziato a pennarello
+   COLOUR and TYPE: neve bianca, roccia grigia, piste blu/rosse/nere, evidenziatore giallo; Barlow Condensed + Barlow
+   LAYOUT: mappa grande in alto, pannello percorso a destra (sotto su telefono) */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f6,#0b131c);--land:light-dark(#fbfcfd,#121d28);--ink:light-dark(#14202b,#e8eef4);--mute:light-dark(#5b6876,#93a2b1);
+--rock:light-dark(#cfd4da,#2a3542);--rock2:light-dark(#b7bec7,#3a4655);--road:light-dark(#c9b9a6,#4a4238);--line:light-dark(#d9e0e7,#223040);
+--card:light-dark(#ffffff,#16222e);--lift:light-dark(#2b333d,#c9d3dd);--blue:#1f6fd6;--red:#d7262e;--black:light-dark(#111,#f2f2f2);
+--hl:#ffd60a;--or:#f07c13;--gr:#219653;--water:light-dark(#bfe0ef,#1d3b4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:22px}
+header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between}
+header p{margin:0;color:var(--mute);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;padding:0 max(4vw,16px) 24px;align-items:start}
+.fig{position:relative;height:min(80vh,820px);min-height:420px;background:var(--land);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 8px 30px -18px #0005;touch-action:none;user-select:none}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.fig>svg.drag{cursor:grabbing}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button,.seg button,.btn{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.zoom button{width:44px}
+input{width:100%;min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit} button:focus-visible,select:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--card) 88%,transparent);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 80px)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;box-shadow:0 6px 20px -10px #0007;display:none;max-width:240px;z-index:3}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:0 1px 0 var(--line)}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
+select{width:100%;font:16px Barlow,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.seg{display:flex;gap:4px}.seg button{flex:1;font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btn{padding:0 12px;font-size:15px}
+.btn .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.res .big{font-size:clamp(40px,6vw,52px)}
+.res .sub{color:var(--mute);font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.kpis div{background:var(--bg);border-radius:10px;padding:8px}.kpis b{display:block;font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}.kpis span{font-size:13px;color:var(--mute)}
+ol.steps{list-style:none;margin:12px 0 0;padding:0}
+ol.steps li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+ol.steps .ic{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:700 13px "Barlow Condensed";color:#fff}
+ol.steps .t{font-weight:600;line-height:1.25}ol.steps .m{font-size:13px;color:var(--mute)}
+ol.steps .d{font:700 17px "Barlow Condensed";white-space:nowrap;text-align:right}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+footer{padding:8px max(4vw,16px) 40px;color:var(--mute);font-size:14px;max-width:1240px}
+footer a{color:inherit}
+footer h2{color:var(--ink);margin:10px 0 6px}
+/* map */
+.lbl{font:600 11px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.lbl.v{font:700 14px "Barlow Condensed",sans-serif}.lbl.p{font:700 12.5px "Barlow Condensed",sans-serif;fill:var(--mute)}
+.lbl.alt{font-size:9.5px;fill:var(--mute);font-weight:500}
+svg.far .lbl.minor{display:none}svg .lbl.minor.on{display:inline}.plbl{font:600 10px Barlow,sans-serif;paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none;display:none}.plbl.b{fill:var(--blue)}.plbl.r{fill:var(--red)}.plbl.n{fill:var(--black)}svg.near .plbl,svg .plbl.on{display:inline}
+.massif{fill:var(--rock);stroke:var(--rock2);stroke-width:1}
+.mlbl{font:700 15px "Barlow Condensed",sans-serif;fill:var(--rock2)}
+.road{fill:none;stroke:var(--road);stroke-width:1.6;stroke-dasharray:1 4;stroke-linecap:round}
+.pst{fill:none;stroke-width:3;stroke-linecap:round;cursor:pointer}
+.pst.b{stroke:var(--blue)}.pst.r{stroke:var(--red)}.pst.n{stroke:var(--black)}
+.pst.dim,.lft.dim{opacity:.28}
+.hit{fill:none;stroke:transparent;stroke-width:14;cursor:pointer}
+.lft{stroke:var(--lift);stroke-width:1.4;fill:none}.lft.fun{stroke-width:2.2}
+.bus{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3;fill:none}
+.hl{fill:none;stroke:var(--hl);stroke-width:11;stroke-linecap:round;opacity:.9}
+.node{fill:var(--card);stroke:var(--ink);stroke-width:1.4;cursor:pointer}
+.node.v{fill:var(--ink)}
+.node.sel{fill:var(--hl);stroke:var(--ink);stroke-width:2}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}.fig{height:62vh;min-height:360px}}@media(max-width:600px){.legend{font-size:12px;gap:2px 8px;padding:6px 8px}.legend i{width:12px}}
+@media(prefers-reduced-motion:no-preference){.hl{animation:draw .6s ease-out}@keyframes draw{from{opacity:0}to{opacity:.9}}}
+.bus-option{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:12px 0 4px;cursor:pointer;width:fit-content}.bus-option input{appearance:auto;width:17px;height:17px;min-height:0;flex:0 0 17px;padding:0;margin:0;accent-color:var(--ink)}
+
+.fig{touch-action:auto;-webkit-user-select:none}.fig>svg{touch-action:none;-webkit-touch-callout:none}.hl{pointer-events:none}.zoom{z-index:5}.zoom button{touch-action:manipulation}.map-full{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;height:100dvh!important;max-height:none;min-height:0;border-radius:0;z-index:1000}.map-full .zoom{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}body.map-open{overflow:hidden}.map-help{display:none}@media(pointer:coarse){.fig{height:52vh;height:52svh;min-height:300px}.map-help{display:block;font-size:12px;color:var(--mute);margin:4px 0 0}.fig .hit{stroke-width:20;vector-effect:non-scaling-stroke}.fig .legend{pointer-events:none}.zoom button{width:46px;height:46px}.map-full .legend{bottom:max(12px,env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dolomiti da Ortisei · v3.1</h1>
+    <p>Scegli una pista o una località: la mappa ti dice impianti da prendere, chilometri e tempo medio partendo da Ortisei. Tempi tarati su sciatori esperti.</p>
+  </div>
+</header>
+<main>
+  <div class="fig" id="fig">
+    <svg id="map" viewBox="0 0 1000 1050" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mappa schematica delle piste Sellaronda e Val di Fassa"></svg>
+    <div class="zoom"><button id="zfull" aria-label="Mappa a schermo intero" aria-pressed="false">⛶</button><button id="zin" aria-label="Ingrandisci">+</button><button id="zout" aria-label="Riduci">−</button><button id="zfit" aria-label="Vista intera">⤢</button></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>blu</span><span><i style="background:var(--red)"></i>rossa</span><span><i style="background:var(--black)"></i>nera</span><span><i style="background:var(--lift);height:2px"></i>impianto</span><span><i style="background:var(--hl);height:8px"></i>percorso</span></div>
+    <div class="tip" id="tip"></div><a href="https://www.opensnowmap.org/" target="_blank" rel="noopener" style="position:absolute;top:10px;left:10px;background:var(--card);padding:8px;border-radius:8px;color:var(--ink)">Cartografia reale ↗</a>
+  </div>
+  <aside>
+    <div class="card">
+      <label for="from">Partenza</label>
+      <select id="from"></select>
+      <label for="to" style="margin-top:10px">Destinazione (pista o località)</label>
+      <select id="to"></select>
+      <label class="bus-option" for="allowBus"><input type="checkbox" id="allowBus"> Consenti autobus / skibus</label>
+      <label class="bus-option" for="avoidBlack"><input type="checkbox" id="avoidBlack"> Escludi piste nere</label>
+      <div class="row"><div><label for="departure">Ora di partenza simulata</label><input id="departure" type="time" value="09:00"></div><div><label for="buffer">Margine (minuti)</label><input id="buffer" type="number" min="0" max="120" value="30"></div></div><details><summary>Chiusure manuali / dati</summary><select id="closure"></select><button class="btn" id="toggleClosure">Apri / escludi tratto</button><p id="closedList" class="note"></p></details><div class="presets"><button class="btn" id="pAlpe">Alpe di Siusi</button><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="https://www.seiseralm.it/it/attivita/inverno/sci/piste-da-sci.html" target="_blank" rel="noopener">Cartina ufficiale</a>
+        <button class="btn" id="pOr"><span class="dot" style="background:var(--or)"></span>Sellaronda arancione</button>
+        <button class="btn" id="pGr"><span class="dot" style="background:var(--gr)"></span>Sellaronda verde</button>
+        <button class="btn" id="pHome">Rientro a Ortisei</button>
+        <button class="btn" id="reset">✕ Azzera tutto</button>
+      </div>
+    </div>
+    <div class="card"><strong>Solo pianificazione</strong><p class="note">Nessun dato in tempo reale. Le coordinate e le distanze nuove sono schematiche. Gli orari invernali pubblicati non certificano l’apertura. Verifica sempre cartine e impianti ufficiali prima di partire.</p></div><div class="card res" id="res" aria-live="polite"></div>
+  </aside>
+</main>
+<footer>
+  <h2>Come sono calcolati i tempi</h2>
+  <p>Il percorso viene cercato su una rete schematica di piste, impianti e trasporti. Nuovi collegamenti Val Gardena verificati a livello di itinerario, coordinate e lunghezze non misurate. In pista: blu 24 km/h, rosse 27 km/h, nere 21 km/h di media per sciatori esperti, inclusi brevi stop; il calcolo usa queste velocità standard. Impianti: velocità tipica per tipo (funivia 10 m/s, 3S 7,5, cabinovia 5,5, seggiovia 4,5) più un'attesa media con code medie. Le lunghezze originali indicate come ufficiali non sono state ricontrollate individualmente; le altre sono stime. La mappa è schematica, non in scala esatta: usala per orientarti e decidere, non per navigare.</p>
+  <p>Stagione 2026/27: Sellaronda aperto dal 4 dicembre 2026 al 4 aprile 2027 (date indicative per valle). Chiusure per vento o neve cambiano tutto: controlla impianti aperti il mattino stesso su <a href="https://www.dolomitisuperski.com">dolomitisuperski.com</a>. Partite entro le 10 e passate l'ultimo passo prima delle 15:30.</p>
+  <p>Fonti dati: <a href="https://www.fassa.com/it/piste-e-impianti/skiarea/belvedere-col-rodella">Fassa.com Belvedere–Col Rodella</a> · <a href="https://www.fassa.com/it/piste-e-impianti/skiarea/buffaure-ciampac">Fassa.com Buffaure–Ciampac</a> · <a href="https://www.dolomitisuperski.com/dam/jcr:5ee6268f-a09e-4046-a690-f673c77abda7/DSS_SellaRonda_2026-2027_web.pdf">Cartina Sellaronda 2026/27</a> · <a href="https://www.dolomitisuperski.com/dam/jcr:b654909f-8e83-47fb-acc2-a1798bd83d05/03_Alta_Badia_DSS_Karte_fuer_web_2025-2026.pdf">Impianti Alta Badia</a> · <a href="https://www.dolomiti.it/it/impianti-di-risalita/arabba-marmolada">Arabba/Marmolada</a></p>
+<p>Fonti nuove: <a href="https://www.valgardena.it/it/vacanze-invernali-dolomiti/comprensorio-sciistico/escursioni-con-gli-sci/">Itinerari Val Gardena</a> · <a href="https://www.dolomitisuperski.com/en/live-info/lifts/groden-seiser-alm">Orari impianti 2026/27</a> · <a href="https://www.valgardena.it/it/orari-dei-pullman-pubblici/">Bus</a>. Alpe di Siusi: rete principale schematica, collegamenti e lunghezze da verificare. <a href="https://www.seiseralm.it/it/attivita/inverno/sci/piste-da-sci.html">Mappa e piste ufficiali Alpe di Siusi</a>.</p><p><a href="https://www.opensnowmap.org/">Apri cartografia reale OpenSnowMap (OSM)</a> · la mappa interna resta schematica.</p></footer>
+<script>
+{
+// ---------- DATA ----------
+// nodes: id, name, lat, lon, alt, kind (v=paese,p=passo,s=stazione), zone, label pos
+const N=[
+['campitello','Campitello',46.4757,11.7417,1448,'v','f','l'],['canazei','Canazei',46.4766,11.7699,1465,'v','f','b'],['alba','Alba',46.4656,11.7880,1517,'v','f','r'],['pozza','Pozza di Fassa',46.4290,11.6930,1320,'v','f','b'],
+['colrodella','Col Rodella',46.4995,11.7470,2396,'s','f','l'],['salei','Salei',46.5010,11.7660,2150,'s','f','r'],['passosella','Passo Sella',46.5085,11.7630,2244,'p','f','r'],['sassolevante','Sasso Levante',46.5055,11.7545,2450,'s','f','l'],
+['pianfrataces','Pian Frataces',46.4925,11.7850,1720,'s','f','r'],['pecol','Pecol',46.4808,11.7950,1926,'s','f','b'],['coldeirossi','Col dei Rossi',46.4735,11.8030,2382,'s','f','r'],['belvedere','Belvedere',46.4860,11.8000,2090,'s','f','l'],
+['sassbece','Sass Becè',46.4830,11.8090,2395,'s','f','r'],['lezuo','Lezuo',46.4905,11.8050,2050,'s','f','l'],['passopordoi','Passo Pordoi',46.4877,11.8126,2239,'p','f','r'],['sasspordoi','Sass Pordoi',46.4985,11.8220,2950,'s','f','r'],
+['ciampac','Ciampac',46.4560,11.7760,2100,'s','f','r'],['sellabrunech','Sella Brunech',46.4475,11.7560,2428,'s','f','r'],['giumela','Val Jumela',46.4420,11.7350,2150,'s','f','b'],['valvacin','Col de Valvacin',46.4380,11.7180,2354,'s','f','l'],['buffaure','Buffaure',46.4330,11.7080,2020,'s','f','b'],
+['sole','Sole',46.5170,11.7650,1945,'s','g','r'],['pizseteur','Piz Setëur',46.5250,11.7570,2063,'s','g','l'],['plandegralba','Plan de Gralba',46.5295,11.7680,1800,'s','g','r'],['cittadeisassi','Città dei Sassi',46.5135,11.7585,2290,'s','g','l'],
+['selva','Selva',46.5560,11.7580,1563,'v','g','l'],['ciampinoi','Ciampinoi',46.5390,11.7430,2254,'s','g','l'],['santacristina','S. Cristina',46.5600,11.7200,1430,'v','g','b'],['dantercepies','Dantercepies',46.5560,11.7850,2300,'s','g','t'],['laria','Partenza La Ria',46.5575,11.7740,1985,'s','g','t'],['passogardena','Passo Gardena',46.5490,11.8070,2121,'p','g','b'],
+['frara','Frara · Jimmy',46.5535,11.8170,2220,'s','b','t'],['plans','Plans',46.5540,11.8420,1700,'s','b','t'],['colfosco','Colfosco',46.5530,11.8560,1645,'v','b','t'],['corvara','Corvara',46.5500,11.8740,1568,'v','b','r'],['boe','Boè',46.5345,11.8590,2221,'s','b','r'],['vallon','Vallon',46.5290,11.8495,2550,'s','b','l'],
+['campolongo','Passo Campolongo',46.5200,11.8750,1875,'p','b','r'],['crepdemont','Crëp de Mont',46.5260,11.8890,2092,'s','b','r'],['colalt','Col Alt',46.5470,11.8920,1988,'s','b','r'],['pizlaila','Piz La Ila',46.5530,11.9050,2080,'s','b','r'],['lavilla','La Villa',46.5660,11.9020,1433,'v','b','l'],['granrisa','Partenza Gran Risa',46.5600,11.9080,1868,'s','b','r'],
+['becderoces','Bec de Roces',46.5110,11.8620,2100,'s','a','l'],['planboe','Plan Boè',46.5045,11.8690,1810,'s','a','r'],['burz','Burz',46.5020,11.8830,1943,'s','a','r'],['arabba','Arabba',46.4970,11.8750,1602,'v','a','r'],['portados','Portados',46.4880,11.8810,2158,'s','a','r'],
+['carpazza','Carpazza',46.4835,11.8700,2330,'s','a','l'],['portavescovo','Porta Vescovo',46.4795,11.8770,2478,'s','a','b'],['pontdevauz','Pont de Vauz',46.4895,11.8430,1851,'s','a','b'],['alpenrose','Alpenrose',46.4925,11.8540,2050,'s','a','t']
+];
+// lifts: n°, name, kind(fun|3s|cab|seg|seg2), from, to, length m, vertical m, ride down allowed, src (u=uff.), waits
+const L=[
+['141','Campitello – Col Rodella','3s','campitello','colrodella',2600,948,1,0],
+['151','Salei – Rodella','seg','salei','colrodella',900,246,0,0],
+['154','Ciavazes – Grohmann','seg','salei','passosella',1000,200,0,0],
+['155','Pradel – Salei','cab','pianfrataces','salei',2000,430,1,0],
+['55','Sasso Levante','seg','passosella','sassolevante',1100,206,0,0],
+['101','Canazei – Pecol','cab','canazei','pecol',1900,461,1,0],
+['102','Pecol – Col dei Rossi','fun','pecol','coldeirossi',1250,456,1,0],
+['104','Toè','cab','pecol','coldeirossi',1550,456,1,0],
+['105','Pian Frataces – Gherdecia','cab','pianfrataces','belvedere',1600,370,1,0],
+['106','Kristiania','seg','belvedere','coldeirossi',1100,292,0,0],
+['107','Sass Becè','seg','belvedere','sassbece',1200,305,0,0],
+['108','Belvedere','seg','pecol','belvedere',800,164,0,0],
+['124','Lezuo','seg','lezuo','sassbece',1100,345,0,0],
+['126','Fodom','cab','pontdevauz','passopordoi',1500,388,1,0],
+['103','Sass Pordoi','fun','passopordoi','sasspordoi',1500,711,1,0],
+['130','Alba – Col dei Rossi','fun','alba','coldeirossi',2600,865,1,0],
+['131','Alba – Ciampac','cab','alba','ciampac',1900,583,1,0],
+['132','Ciampac – Sella Brunech','seg','ciampac','sellabrunech',1500,328,0,0],
+['136','Roseal – Giumela','seg','giumela','sellabrunech',1200,278,0,0],
+['207','Pala del Geiger','seg','giumela','valvacin',900,204,0,0],
+['206','Col de Valvacin','cab','buffaure','valvacin',1450,334,1,0],
+['201','Pozza – Buffaure','cab','pozza','buffaure',2500,700,1,0],
+['48','Sole','seg','sole','pizseteur',800,118,0,0],
+['45','Piz Setëur 1','cab','plandegralba','pizseteur',1000,263,1,0],
+['46+49','Piz Setëur 2 + Città dei Sassi','seg','pizseteur','cittadeisassi',1800,227,0,0,2],
+['29','Ciampinoi','cab','selva','ciampinoi',2300,691,1,0],
+['31+30','Costabella + Dantercepies','cab','selva','dantercepies',2900,737,1,0,1.5],
+['41','Cir','seg','passogardena','dantercepies',1000,179,0,0],
+['34','Borest','cab','colfosco','corvara',1288,59,2,1],
+['36','Sodlisia','seg','colfosco','plans',784,108,0,1],
+['39+40','Plans – Frara','cab','plans','frara',2588,557,1,1],
+['19','Boè','cab','corvara','boe',2521,653,1,1],
+['20','Vallon','seg2','boe','vallon',1029,330,0,1],
+['23','Costoratta','seg','campolongo','crepdemont',679,217,0,1],
+['1','Col Alto','cab','corvara','colalt',920,420,1,1],
+['5 AB','Piz La Ila','cab','lavilla','pizlaila',1716,647,1,1],
+['7','Campolongo','seg','campolongo','becderoces',1200,225,0,0],
+['1 AR','Porta Vescovo','fun','arabba','portavescovo',2522,876,1,1],
+['3','Portados','cab','arabba','portados',1700,556,1,0],
+['9','Carpazza','seg','portados','carpazza',900,172,0,0],
+['5','Burz','seg','arabba','burz',876,341,0,1],
+['6','Le Pale','seg','planboe','becderoces',1100,290,0,0],
+['127','Alpenrose','seg','pontdevauz','alpenrose',927,199,0,1]
+];
+// pistes: name, diff(b|r|n), from, to, length m, src(1=uff.), extra minutes (piccoli impianti di raccordo), note
+const P=[
+['3-Tre (tratto alto)','r','colrodella','salei',900,1],
+['3-Tre (tratto basso)','r','salei','pianfrataces',2400,1],
+['Rodella – Passo Sella','r','colrodella','passosella',1200,0],
+['Grohmann – Salei','r','passosella','salei',1340,1],
+['Sasso Levante – Val Salei','r','sassolevante','salei',1300,1],
+['Passo Sella','r','sassolevante','passosella',300,1],
+['Canazei','r','pecol','canazei',1595,1],
+['Diego','n','coldeirossi','pecol',1359,1],
+['Col dei Rossi','r','coldeirossi','pecol',1673,1],
+['Gherdecia','r','coldeirossi','belvedere',2292,1],
+['Pian Frataces','r','belvedere','pianfrataces',2265,1],
+['Belvedere','b','belvedere','pecol',792,1],
+['Sass Becè','r','sassbece','belvedere',1657,1],
+['Vernel','r','sassbece','belvedere',727,1],
+['Belvedere 1','r','sassbece','lezuo',1536,1],
+['Belvedere 2','r','sassbece','lezuo',1130,1],
+['Sass Becè – Passo Pordoi','r','sassbece','passopordoi',900,0],
+['Pordoi – Lezuo','r','passopordoi','lezuo',948,1],
+['Ciampac','n','ciampac','alba',2200,1],
+['Sella Brunech','r','sellabrunech','ciampac',1650,1],
+['Roseal','r','sellabrunech','giumela',1000,1],
+['Valvacin','r','valvacin','buffaure',1640,1],
+['Val Jumela','r','valvacin','giumela',2000,0],
+['Buffaure Panorama','r','buffaure','pozza',5100,1],
+['Vulcano','n','buffaure','pozza',2000,1],
+['Ciavazes – Sole','r','passosella','sole',2600,0],
+['Città dei Sassi','b','cittadeisassi','passosella',1200,0],
+['Falk','r','pizseteur','plandegralba',2050,1,0,'Legendary 8'],
+['Plan de Gralba – Selva','r','plandegralba','selva',3200,0,5,'con skilift Senoner e seggiovia Fungeia'],
+['Ciampinoi – Plan de Gralba','r','ciampinoi','plandegralba',2400,0],
+['Ciampinoi n. 3','n','ciampinoi','selva',2380,1,0,'Legendary 8, pendenza media 30%'],
+['Saslong','n','ciampinoi','ruacia',3750,1,0,'Coppa del Mondo, arrivo a Ruacia'],
+['Dantercepies – Passo Gardena','r','dantercepies','passogardena',1600,0],
+['Dantercepies','r','dantercepies','selva',4300,0],
+['Cir','n','dantercepies','selva',2750,1,0,'Legendary 8, arrivo alla seggiovia Val/Vallunga'],
+['Cir (fino a La Ria)','n','dantercepies','laria',1300,0],
+['La Ria','n','laria','selva',1110,1,0,'pendenze fino al 52%'],
+['Frara (41)','r','passogardena','colfosco',3800,0],
+['Frara – Plan Setus','r','frara','passogardena',1300,0,3,'con seggiovia Val Setus'],
+['Boè – Campolongo','r','boe','campolongo',3400,0],
+['Vallon','n','vallon','boe',1200,0],
+['Boè','r','boe','corvara',4000,0,0,'dalla cabinovia Boè fino a Corvara'],
+['Costoratta – Corvara','r','crepdemont','corvara',2800,0],
+['Col Alt','r','colalt','corvara',2000,0],
+['Col Alt – Piz La Ila','b','colalt','pizlaila',2500,0,3,'collegamento con seggiovia'],
+['Piz La Ila – partenza Gran Risa','r','pizlaila','granrisa',1200,0],
+['Gran Risa','n','granrisa','lavilla',1255,1,0,'Coppa del Mondo, pendenza max 69%'],
+['Rientro a Corvara','r','pizlaila','corvara',4500,0,4,'con seggiovia Braia Fraida'],
+['Bec de Roces – Arabba','r','becderoces','arabba',3200,0],
+['Campolongo','r','becderoces','campolongo',1400,1],
+['Collegamento Plan Boè','b','burz','planboe',800,0],
+['Burz','n','burz','arabba',1000,1],
+['Fodoma','n','portavescovo','arabba',3600,1,0,'804 m di dislivello'],
+['Sourasass','n','portavescovo','arabba',3300,1,0,'749 m di dislivello'],
+['Ornella','r','portavescovo','arabba',3637,1],
+['Salere + raccordo Alpenrose','r','carpazza','alpenrose',2400,0],
+['Alpenrose','b','alpenrose','pontdevauz',1324,1],
+['Raccordo Salere – Arabba','r','alpenrose','arabba',2000,0],
+['Pordoi','b','passopordoi','pontdevauz',2491,1]
+];
+// skibus: name, a, b, km, minutes (incl. attesa media)
+const B=[['Skibus Campitello – Canazei','campitello','canazei',2300,12],['Skibus Canazei – Alba','canazei','alba',1600,10],['Skibus Campitello – Pozza','campitello','pozza',8000,22],['Skibus Pian Frataces – Canazei','pianfrataces','canazei',3500,12],['Skibus S. Cristina – Selva','santacristina','selva',4000,14],['Skibus La Villa – Corvara','lavilla','corvara',5000,16]];
+N.push(['ortisei','Ortisei',46.575,11.671,1236,'v','g','l'],['furnes','Furnes',46.592,11.689,1730,'s','g','l'],['seceda','Seceda',46.600,11.725,2518,'s','g','t'],['fermeda','Fermeda (valle)',46.588,11.735,2100,'s','g','r'],['colraiser','Col Raiser',46.584,11.745,2106,'s','g','r'],['raiserbase','Col Raiser (valle)',46.565,11.737,1550,'s','g','r'],['ruacia','Ruacia / Saslong',46.556,11.726,1428,'s','g','l'],['sochers','Sochers',46.546,11.735,2000,'s','g','l'],['montepana','Monte Pana',46.544,11.716,1636,'s','g','l'],['montseura','Mont de Seura',46.531,11.722,2025,'s','g','l'],['alpe','Alpe di Siusi / Mont Sëuc',46.557,11.665,2005,'s','g','l'],['saltria','Saltria',46.530,11.675,1675,'s','g','l']);
+L.push(['2 VG','Ortisei – Furnes','cab','ortisei','furnes',2500,494,1,0],['3 VG','Furnes – Seceda','fun','furnes','seceda',2100,788,1,0],['8 VG','Fermeda','seg','fermeda','seceda',1500,418,0,0],['14 VG','Col Raiser','cab','raiserbase','colraiser',1800,556,1,0],['11 VG','Gardena Ronda Express','train','ruacia','raiserbase',1200,122,2,0],['S VG','Saslong','cab','ruacia','sochers',1900,572,0,0],['SC VG','Sochers – Ciampinoi','seg','sochers','ciampinoi',1100,254,0,0],['15 VG','S. Cristina – Monte Pana','seg2','santacristina','montepana',1100,206,1,0],['23 VG','Mont de Seura','seg','montepana','montseura',1500,389,0,0],['1 VG','Ortisei – Alpe di Siusi','cab','ortisei','alpe',2500,769,1,0]);
+P.push(['La Longia','r','seceda','ortisei',10000,1],['Gardenissima (raccordi inclusi)','r','seceda','raiserbase',6000,1],['Col Raiser – Fermeda (raccordo)','b','colraiser','fermeda',800,0],['Monte Pana','r','montseura','montepana',1800,0],['Pilat','r','alpe','ortisei',4500,0]);
+B.push(['Bus Ortisei – Ruacia (orari da verificare)','ortisei','ruacia',6500,25],['Skibus Saltria – Monte Pana','saltria','montepana',5000,20]);
+
+// Alpe di Siusi: stazioni schematiche, distanze indicative.
+N.find(n=>n[0]==='alpe')[6]='s'; N.find(n=>n[0]==='saltria')[6]='s';
+N.push(
+['mezbase','Mezdì (valle)',46.549,11.653,1810,'s','s','r'],['meztop','Mezdì (monte)',46.554,11.660,2010,'s','s','l'],
+['sanbase','Sanon (valle)',46.544,11.644,1820,'s','s','b'],['santop','Sanon (monte)',46.550,11.640,1950,'s','s','t'],
+['stegbase','Steger Dellai (valle)',46.541,11.632,1850,'s','s','r'],['stegtop','Steger Dellai (monte)',46.547,11.625,2000,'s','s','t'],
+['compatsch','Compatsch',46.541,11.617,1844,'v','s','l'],['bullaccia','Bullaccia',46.554,11.615,2174,'s','s','t'],
+['panorama','Panorama',46.531,11.622,2015,'s','s','l'],['laurinbase','Laurin (valle)',46.536,11.610,1820,'s','s','l'],['laurintop','Laurin (monte)',46.529,11.614,2020,'s','s','l'],
+['parabase','Paradiso (valle)',46.527,11.633,1900,'s','s','b'],['paratop','Paradiso (monte)',46.520,11.631,2100,'s','s','l'],
+['goldbase','Punta d’Oro (valle)',46.518,11.646,1920,'s','s','b'],['goldtop','Punta d’Oro',46.509,11.645,2210,'s','s','l'],
+['florbase','Floralpina (valle)',46.522,11.664,1730,'s','s','r'],['flortop','Floralpina (monte)',46.515,11.655,2030,'s','s','r'],['floriantop','Florian (monte)',46.515,11.681,2100,'s','s','r'],
+['montepizbase','Monte Piz (valle)',46.541,11.650,1780,'s','s','r'],['montepiz','Monte Piz (monte)',46.546,11.638,1990,'s','s','t'],['solebase','Al Sole (valle)',46.549,11.663,1860,'s','s','r'],
+['leobase','Leo Demetz (valle)',46.545,11.656,1820,'s','s','r'],['leotop','Leo Demetz (monte)',46.550,11.650,2000,'s','s','t'],['tramansbase','Tramans (valle)',46.534,11.730,1850,'s','g','r']);
+L.push(
+['69 AS','Mezdì','seg','mezbase','meztop',1000,200,0,0],['68 AS','Sanon','seg2','sanbase','santop',750,130,0,0],['61 AS','Steger Dellai','seg2','stegbase','stegtop',850,150,0,0],['63 AS','Bullaccia','cab','compatsch','bullaccia',1500,330,0,0],['62 AS','Panorama','seg','compatsch','panorama',1200,171,0,0],['73 AS','Laurin','seg','laurinbase','laurintop',1000,200,0,0],['74 AS','Paradiso','seg','parabase','paratop',1000,200,0,0],['71 AS','Punta d’Oro','seg','goldbase','goldtop',1350,290,0,0],['70 AS','Floralpina','seg','florbase','flortop',1300,300,0,0],['65 AS','Florian','seg','saltria','floriantop',1700,425,0,0],['60 AS','Monte Piz','seg','montepizbase','montepiz',1100,210,0,0],['59 AS','Al Sole','seg2','solebase','alpe',800,145,0,0],['67 AS','Leo Demetz','seg2','leobase','leotop',900,180,0,0],['21 VG','Tramans (raccordo)','seg','tramansbase','ciampinoi',1300,404,0,0]);
+P.push(
+['36 Mont Sëuc – Mezdì','b','alpe','mezbase',1000,0],['40 Mezdì','b','meztop','mezbase',1100,0],['39 Mezdì','n','meztop','mezbase',850,0],['43 Mezdì – Sanon','r','meztop','sanbase',1700,0],['41 Mezdì – Mont Sëuc (raccordo stimato)','b','meztop','alpe',700,0],['50 Sanon','b','santop','sanbase',850,0],['51 Sanon','r','santop','sanbase',800,0],['Raccordo Sanon – Steger','b','santop','stegbase',1300,0],['57 Steger','r','stegtop','stegbase',1100,0],['Raccordo Steger – Compatsch','b','stegtop','compatsch',1500,0],['Bullaccia – Compatsch','r','bullaccia','compatsch',2500,0],['14 Panorama','b','panorama','compatsch',1500,0],['Raccordo Compatsch – Laurin','b','compatsch','laurinbase',700,0],['7 Laurin','b','laurintop','laurinbase',1400,0],['10 Laurin – Paradiso','b','laurintop','parabase',1800,0],['17 Paradiso','b','paratop','parabase',1400,0],['Raccordo Paradiso – Punta d’Oro','r','paratop','goldbase',1400,0],['19 Punta d’Oro','r','goldtop','goldbase',1900,0],['20 Punta d’Oro – Floralpina','r','goldtop','florbase',3000,0],['28 Floralpina','r','flortop','florbase',1600,0],['29 Floralpina – Florian','r','flortop','saltria',2600,0],['30 Florian','r','floriantop','saltria',2300,0],['34 Florian – Zallinger – Floralpina','r','floriantop','florbase',2700,0],['31 Floralpina – Punta d’Oro','r','flortop','goldbase',1600,0],['Raccordo Punta d’Oro – Paradiso','b','goldtop','parabase',2400,0],['Raccordo Paradiso – Monte Piz (stimato)','b','paratop','montepizbase',3500,0],['55 Monte Piz','r','montepiz','montepizbase',1500,0],['46 Monte Piz – Icaro – Leo Demetz','b','montepiz','leobase',1900,0],['44 Leo Demetz – Mezdì','b','leotop','mezbase',1100,0],['45 Leo Demetz – Sanon','b','leotop','sanbase',1300,0],['47 Leo Demetz','r','leotop','leobase',1100,0],['48 Al Sole','b','alpe','solebase',800,0],['Raccordo Leo Demetz – Al Sole','b','leotop','solebase',1200,0],['Raccordo Monte Sëuc – Monte Piz','b','alpe','montepizbase',1800,0],['Raccordo Mont de Seura – Tramans','r','montseura','tramansbase',1800,0],['Saslong B (raccordo indicativo)','r','ciampinoi','ruacia',3800,0],['Raccordo Ruacia – S. Cristina','b','ruacia','santacristina',300,0]);
+
+const ZONES={f:'Val di Fassa',g:'Val Gardena',b:'Alta Badia',a:'Arabba',s:'Alpe di Siusi'};
+const ORANGE=['selva','dantercepies','passogardena','colfosco','corvara','boe','campolongo','becderoces','arabba','portados','carpazza','alpenrose','pontdevauz','passopordoi','lezuo','sassbece','belvedere','pianfrataces','salei','colrodella','passosella','sole','pizseteur','plandegralba','selva'];
+const GREEN=['selva','ciampinoi','plandegralba','pizseteur','cittadeisassi','passosella','salei','pianfrataces','belvedere','sassbece','passopordoi','pontdevauz','alpenrose','arabba','burz','planboe','becderoces','campolongo','crepdemont','corvara','colfosco','plans','frara','passogardena','dantercepies','selva'];
+const KIND={train:['Trenino',8,3],fun:['Funivia',10,4],'3s':['Funivia 3S',7.5,3],cab:['Cabinovia',5.5,2],seg:['Seggiovia',4.5,2],seg2:['Seggiovia',2.3,2]};
+const SPEED={b:24,r:27,n:21},DN={b:'blu',r:'rossa',n:'nera'};
+
+// ---------- GRAPH ----------
+const nodes={};N.forEach(([id,n,lat,lon,a,k,z,lp])=>nodes[id]={id,n,lat,lon,a,k,z,lp});
+const E=[];
+L.forEach(([num,n,k,f,t,len,v,down,src,w],i)=>{const b={t:'lift',num,n,k,len,v,src,w:w||1,gid:'L'+i};E.push({...b,id:'L'+i,f,to:t});if(down)E.push({...b,id:'L'+i+'r',f:t,to:f,rev:down===1,bi:down===2});});
+P.forEach(([n,d,f,t,len,src,x,note],i)=>E.push({t:'piste',id:'P'+i,gid:'P'+i,n,d,f,to:t,len,src,x:x||0,note}));
+B.forEach(([n,a,b,len,min],i)=>{E.push({t:'bus',id:'B'+i,gid:'B'+i,n,f:a,to:b,len,min});E.push({t:'bus',id:'B'+i+'r',gid:'B'+i,n,f:b,to:a,len,min});});
+const adj={};E.forEach(e=>(adj[e.f]=adj[e.f]||[]).push(e));
+const opt={pace:1,crowd:1};
+const closed=new Set(); const deadlines={'2 VG':975,'3 VG':975,'8 VG':975,'14 VG':960,'11 VG':960,'15 VG':980,'23 VG':990,'1 VG':1020,'29':990,'S VG':990,'SC VG':990,'21 VG':990,'59 AS':990,'60 AS':1020,'61 AS':1020,'62 AS':1020,'63 AS':1020,'65 AS':1020,'67 AS':1005,'68 AS':1020,'69 AS':1020,'70 AS':1020,'71 AS':1020,'73 AS':1020,'74 AS':1020,'45':990,'48':990,'46+49':990,'55':990,'154':1000,'151':1005};
+const mode=()=> 'fast';
+function allowed(e){return !closed.has(e.gid)&&(document.getElementById('allowBus').checked||e.t!=='bus')&&(!document.getElementById('avoidBlack').checked||e.t!=='piste'||e.d!=='n');}
+function rank(e){let c=cost(e).tot;return mode()==='fun'&&e.t==='piste'?c*(e.d==='n'?.38:e.d==='r'?.60:.90):mode()==='vertical'&&e.t==='piste'?c/(1+Math.max(0,nodes[e.f].a-nodes[e.to].a)/400):c;}
+function deadline(e){return e.t==='bus'&&e.n.includes('Saltria')?985:e.t==='lift'?(deadlines[e.num]??(e.num==='S VG'||e.num==='SC VG'?960:930)):e.t==='bus'?null:null;}
+function clock(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');}
+function latest(st){let elapsed=0,limit=Infinity,critical=null;for(const e of st){let d=deadline(e);if(d!==null&&d-elapsed-cost(e).tot<limit){limit=d-elapsed-cost(e).tot;critical=e;}elapsed+=cost(e).tot;}return {limit,critical,elapsed};}
+function returnPath(src){const best={[src]:0},prev={},done=new Set(); /* reverse latest-departure search */
+const times={ortisei:17*60};while(true){let u=null;for(const k in times)if(!done.has(k)&&(u===null||times[k]>times[u]))u=k;if(u===null)break;if(u===src)break;done.add(u);for(const e of E){if(e.to!==u||!allowed(e))continue;let t=Math.min(times[u],deadline(e)??Infinity)-cost(e).tot;if(t>(times[e.f]??-Infinity)){times[e.f]=t;prev[e.f]=e;}}}if(!(src in times))return null;let out=[],u=src;while(u!=='ortisei'){let e=prev[u];if(!e)return null;out.push(e);u=e.to;}return out;}
+
+function cost(e){
+  if(e.t==='lift'){const K=KIND[e.k];const wait=K[2]*e.w*opt.crowd;const ride=e.len/K[1]/60+.5;return{wait,ride,tot:wait+ride,rank:(wait+ride)*(e.rev?1.6:1)};}
+  if(e.t==='piste'){const ride=e.len/1000/(SPEED[e.d]*opt.pace)*60+e.x*(.6+.4*opt.crowd);return{wait:0,ride,tot:ride,rank:ride};}
+  return{wait:0,ride:e.min,tot:e.min,rank:e.min*1.1};
+}
+function dijkstra(src){
+  const d={},prev={},done={};Object.keys(nodes).forEach(k=>d[k]=Infinity);d[src]=0;
+  for(;;){let u=null,b=Infinity;for(const k in d)if(!done[k]&&d[k]<b){b=d[k];u=k}if(u===null)break;done[u]=1;
+    for(const e of adj[u]||[]){if(!allowed(e))continue;const c=d[u]+rank(e);if(c<d[e.to]){d[e.to]=c;prev[e.to]=e}}}
+  return prev;
+}
+function path(src,dst){if(src===dst)return[];const prev=dijkstra(src);const out=[];let c=dst;while(c!==src){const e=prev[c];if(!e)return null;out.unshift(e);c=e.f}return out;}
+function chain(seq){let out=[];for(let i=0;i<seq.length-1;i++){const a=seq[i],b=seq[i+1];const direct=(adj[a]||[]).filter(e=>e.to===b&&!e.rev&&allowed(e));const segment=direct.length?[direct.slice().sort((x,y)=>cost(x).tot-cost(y).tot)[0]]:null;if(!segment)return null;out=out.concat(segment);}return out;}
+
+// ---------- MAP ----------
+const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
+const X=lon=>(lon-11.59)*76.43*44,Y=lat=>(46.62-lat)*111.2*44;
+const xy=id=>[X(nodes[id].lon),Y(nodes[id].lat)];
+const pts=a=>a.map(([la,lo])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
+const MASS=[
+ ['Gruppo del Sella',[[46.506,11.782],[46.522,11.784],[46.537,11.797],[46.543,11.818],[46.540,11.835],[46.530,11.843],[46.515,11.852],[46.500,11.852],[46.494,11.845],[46.489,11.826],[46.494,11.802]],[46.517,11.818]],
+ ['Sassolungo',[[46.512,11.722],[46.524,11.725],[46.533,11.737],[46.530,11.752],[46.519,11.756],[46.510,11.748],[46.506,11.733]],[46.521,11.738]],
+ ['Puez',[[46.563,11.800],[46.574,11.818],[46.575,11.880],[46.566,11.878],[46.561,11.845]],[46.569,11.842]],
+ ['Marmolada',[[46.424,11.818],[46.436,11.832],[46.441,11.866],[46.433,11.905],[46.421,11.890]],[46.431,11.862]],
+ ['Colac',[[46.440,11.775],[46.449,11.784],[46.447,11.800],[46.437,11.795]],[46.443,11.790]]];
+const ROADS=[['pozza','campitello','canazei','pianfrataces','pecol','passopordoi','pontdevauz','arabba'],['pianfrataces','passosella','plandegralba','selva','santacristina'],[[46.553,11.770],'passogardena','colfosco','corvara','lavilla'],['corvara','campolongo','arabba'],['canazei','alba']];
+let h='<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--land)"/><stop offset="1" stop-color="var(--bg)"/></linearGradient></defs>';
+h+='<rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#sky)"/>';
+h+=`<ellipse cx="${X(11.862)}" cy="${Y(46.4605)}" rx="34" ry="9" fill="var(--water)" transform="rotate(-8 ${X(11.862)} ${Y(46.4605)})"/>`;
+MASS.forEach(([n,p,c])=>{h+=`<polygon class="massif" points="${pts(p)}"/><text class="mlbl" x="${X(c[1])}" y="${Y(c[0])}" text-anchor="middle">${n}</text>`});
+ROADS.forEach(r=>{h+=`<polyline class="road" points="${r.map(s=>typeof s==='string'?xy(s).map(v=>v.toFixed(1)).join(','):X(s[1])+','+Y(s[0])).join(' ')}"/>`});
+h+='<g id="hlL"></g><g id="netL"></g><g id="nodeL"></g><g id="plL"></g>';
+svg.innerHTML=h;
+const geo={};
+// piste curves: separate parallel ones
+const pairCount={};
+let net='',plb='';
+E.filter(e=>e.t==='bus'&&!e.id.endsWith('r')).forEach(e=>{const[a,b]=[xy(e.f),xy(e.to)];geo[e.gid]=`M${a}L${b}`;net+=`<path class="bus" d="M${a}L${b}"/>`;});
+E.filter(e=>e.t==='lift'&&!e.id.endsWith('r')).forEach(e=>{const[a,b]=[xy(e.f),xy(e.to)];const d=`M${a[0].toFixed(1)},${a[1].toFixed(1)}L${b[0].toFixed(1)},${b[1].toFixed(1)}`;geo[e.gid]=d;
+  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,px=-dy/l*4,py=dx/l*4;
+  net+=`<g class="lft ${e.k==='fun'||e.k==='3s'?'fun':''}" data-g="${e.gid}"><path d="${d}"/><path d="M${a[0]-px},${a[1]-py}L${a[0]+px},${a[1]+py}M${b[0]-px},${b[1]-py}L${b[0]+px},${b[1]+py}"/></g><path class="hit" data-g="${e.gid}" d="${d}"/>`;});
+E.filter(e=>e.t==='piste').forEach(e=>{const[a,b]=[xy(e.f),xy(e.to)];const key=[e.f,e.to].sort().join('|');const i=pairCount[key]=(pairCount[key]||0)+1;
+  const ks=[.22,-.22,.42,-.42,.6];const k=ks[i-1]||.3;const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;const s=e.f<e.to?1:-1;
+  const cx=(a[0]+b[0])/2-dy/l*l*k*s,cy=(a[1]+b[1])/2+dx/l*l*k*s;const d=`M${a[0].toFixed(1)},${a[1].toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`;geo[e.gid]=d;
+  net+=`<path class="pst ${e.d}" data-g="${e.gid}" d="${d}"/><path class="hit" data-g="${e.gid}" d="${d}"/>`;
+  plb+=`<text class="plbl ${e.d}" id="pl-${e.gid}" x="${(.25*a[0]+.5*cx+.25*b[0]).toFixed(1)}" y="${(.25*a[1]+.5*cy+.25*b[1]-4).toFixed(1)}" text-anchor="middle">${e.n}</text>`;});
+document.getElementById('netL').innerHTML=net;document.getElementById('plL').innerHTML=plb;
+let nh='';
+Object.values(nodes).forEach(n=>{const[x,y]=xy(n.id);const v=n.k==='v',p=n.k==='p';const r=v?5.5:p?4.5:3.6;
+  const lp=n.lp,off=r+4;const [tx,ty,an]=lp==='l'?[x-off,y+4,'end']:lp==='t'?[x,y-off-2,'middle']:lp==='b'?[x,y+off+10,'middle']:[x+off,y+4,'start'];
+  nh+=`<circle class="node ${v?'v':''}" id="n-${n.id}" data-n="${n.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`;
+  nh+=`<text id="t-${n.id}" class="lbl ${v?'v':p?'p':'minor'}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${an}">${n.n}</text>`;});
+document.getElementById('nodeL').innerHTML=nh;
+
+// ---------- VIEW (pan/zoom) ----------
+const fig=document.getElementById('fig');let vb={x:0,y:0,w:1000,h:1050};
+function setVB(){svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.classList.toggle('far',vb.w>620);svg.classList.toggle('near',vb.w<380);}
+function toSvg(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse());}
+function zoomAt(f,cx,cy){const p=cx==null?{x:vb.x+vb.w/2,y:vb.y+vb.h/2}:toSvg(cx,cy);const nw=Math.min(1600,Math.max(140,vb.w*f));f=nw/vb.w;vb={x:p.x-(p.x-vb.x)*f,y:p.y-(p.y-vb.y)*f,w:vb.w*f,h:vb.h*f};setVB();}
+function fit(ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ids.forEach(id=>{const[x,y]=xy(id);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)});
+  const pad=85,ar=fig.clientWidth/fig.clientHeight||1.1;let w=Math.max(x1-x0+pad*2,260),hh=Math.max(y1-y0+pad*2,240);if(w/hh>ar)hh=w/ar;else w=hh*ar;vb={x:(x0+x1)/2-w/2,y:(y0+y1)/2-hh/2,w,h:hh};setVB();}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+let moved=0, gesture=null, suppressClickUntil=0;
+function beginGesture(points){const a=points[0],b=points[1];gesture={x:b?(a.x+b.x)/2:a.x,y:b?(a.y+b.y)/2:a.y,d:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0};if(b)moved=99;}
+function moveGesture(points){if(!gesture||!points.length)return;const a=points[0],b=points[1],x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y,d=b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0;const dx=x-gesture.x,dy=y-gesture.y;moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){const scale=svg.getScreenCTM().a;if(scale){vb.x-=dx/scale;vb.y-=dy/scale;setVB();if(b&&gesture.d)zoomAt(gesture.d/d,x,y);}svg.classList.add('drag');}gesture={x,y,d};}
+const touchPoints=e=>Array.from(e.touches,t=>({x:t.clientX,y:t.clientY}));
+svg.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){moved=0;gesture=null;}beginGesture(touchPoints(e));},{passive:false});
+svg.addEventListener('touchmove',e=>{e.preventDefault();moveGesture(touchPoints(e));},{passive:false});
+svg.addEventListener('touchend',e=>{e.preventDefault();suppressClickUntil=Date.now()+700;if(e.touches.length){moved=99;beginGesture(touchPoints(e));return;}if(moved<=6&&e.changedTouches.length){const t=e.changedTouches[0];selectMapTarget(document.elementFromPoint(t.clientX,t.clientY));}gesture=null;svg.classList.remove('drag');},{passive:false});
+svg.addEventListener('touchcancel',()=>{gesture=null;moved=99;svg.classList.remove('drag');});
+svg.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;moved=0;beginGesture([{x:e.clientX,y:e.clientY}]);});
+window.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(gesture)moveGesture([{x:e.clientX,y:e.clientY}]);else if(svg.contains(e.target))hover(e);});
+window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;gesture=null;svg.classList.remove('drag');});
+window.addEventListener('pointercancel',()=>{gesture=null;moved=99;svg.classList.remove('drag');});
+const fullButton=document.getElementById('zfull');function toggleFull(){const active=fig.classList.toggle('map-full');document.body.classList.toggle('map-open',active);fullButton.setAttribute('aria-pressed',String(active));fullButton.setAttribute('aria-label',active?'Esci da schermo intero':'Mappa a schermo intero');fullButton.textContent=active?'✕':'⛶';}fullButton.onclick=toggleFull;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fig.classList.contains('map-full'))toggleFull();});
+if(window.ResizeObserver){new ResizeObserver(()=>{const ar=fig.clientWidth/fig.clientHeight;if(!ar||!vb.w)return;const h=vb.w/ar;vb.y+=(vb.h-h)/2;vb.h=h;setVB();}).observe(fig);}
+document.getElementById('zin').onclick=()=>zoomAt(.7);document.getElementById('zout').onclick=()=>zoomAt(1.4);document.getElementById('zfit').onclick=()=>{fit(Object.keys(nodes))};
+// tooltip + click
+const tip=document.getElementById('tip');const byG={};E.forEach(e=>{if(!byG[e.gid])byG[e.gid]=e});
+function info(e){if(e.t==='piste')return`<b>${e.n}</b><br>${DN[e.d]} · ${km(e.len)}${e.src?' (uff.)':''}<br>${nodes[e.f].n} → ${nodes[e.to].n}`;
+  if(e.t==='lift')return`<b>${KIND[e.k][0]} ${e.n}</b><br>n. ${e.num} · ${km(e.len)} · +${e.v} m`;return`<b>${e.n}</b>`;}
+function hover(ev){const t=ev.target,g=t.dataset&&t.dataset.g,n=t.dataset&&t.dataset.n;if(!g&&!n||ev.pointerType==='touch'){tip.style.display='none';return}
+  tip.innerHTML=g?info(byG[g]):`<b>${nodes[n].n}</b><br>${nodes[n].a} m · ${ZONES[nodes[n].z]}`;const r=fig.getBoundingClientRect();
+  tip.style.display='block';tip.style.left=Math.min(ev.clientX-r.left+14,r.width-250)+'px';tip.style.top=(ev.clientY-r.top+14)+'px';}
+svg.addEventListener('pointerleave',()=>tip.style.display='none');
+function selectMapTarget(t){if(!t||!svg.contains(t))return;const g=t.dataset&&t.dataset.g,n=t.dataset&&t.dataset.n;if(g&&byG[g]&&byG[g].t==='piste'){toSel.value='p:'+g;go()}else if(n){toSel.value='n:'+n;go()}}
+svg.addEventListener('click',ev=>{if(moved>6||Date.now()<suppressClickUntil)return;selectMapTarget(ev.target);});
+
+// ---------- UI ----------
+const fromSel=document.getElementById('from'),toSel=document.getElementById('to'),res=document.getElementById('res');
+const byZone=z=>Object.values(nodes).filter(n=>n.z===z).sort((a,b)=>a.n.localeCompare(b.n,'it'));
+fromSel.innerHTML=Object.entries(ZONES).map(([z,zn])=>`<optgroup label="${zn}">${byZone(z).map(n=>`<option value="${n.id}">${n.n}${n.id==='campitello'?' (funivia Col Rodella)':''}</option>`).join('')}</optgroup>`).join('');
+let tg='';Object.entries(ZONES).forEach(([z,zn])=>{const ps=E.filter(e=>e.t==='piste'&&nodes[e.f].z===z).sort((a,b)=>'nrb'.indexOf(a.d)-'nrb'.indexOf(b.d)||a.n.localeCompare(b.n,'it'));
+  tg+=`<optgroup label="Piste · ${zn}">${ps.map(e=>`<option value="p:${e.gid}">${e.n} · ${DN[e.d]}</option>`).join('')}</optgroup>`;});
+tg+=`<optgroup label="Località, passi e stazioni">${Object.values(nodes).sort((a,b)=>a.n.localeCompare(b.n,'it')).map(n=>`<option value="n:${n.id}">${n.n}</option>`).join('')}</optgroup>`;
+toSel.innerHTML='<option value="">— Scegli una pista o una località —</option>'+tg;
+let last=null;
+function save(){try{localStorage.setItem('dolo',JSON.stringify({f:fromSel.value,t:toSel.value,p:opt.pace,c:opt.crowd}))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('dolo')||'null')}catch(e){return null}}
+
+const km=m=>(m/1000).toLocaleString('it-IT',{maximumFractionDigits:1,minimumFractionDigits:1})+' km';
+const vd=e=>{const d=nodes[e.f].a-nodes[e.to].a;return d>=0?'−'+d+' m':'+'+(-d)+' m'};
+const tm=min=>{min=Math.round(min);return min<60?min+' min':Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')};
+function stepHTML(e){const c=cost(e);let ic,col,t,m;
+  if(e.t==='lift'){col='var(--lift)';ic=e.k==='fun'||e.k==='3s'?'F':e.k==='cab'?'C':'S';t=`${KIND[e.k][0]} ${e.n}${e.rev?' (in discesa)':''}`;m=`n. ${e.num} · ${km(e.len)} · ${e.rev?'−':'+'}${e.v} m · coda ~${Math.round(c.wait)} min + viaggio ${Math.round(c.ride)} min${e.src?'':' · stima'}`;}
+  else if(e.t==='piste'){col=e.d==='b'?'var(--blue)':e.d==='r'?'var(--red)':'#111';ic=e.d==='n'?'N':e.d==='r'?'R':'B';t=`${e.n}`;m=`pista ${DN[e.d]} · ${km(e.len)} · ${vd(e)}${e.note?' · '+e.note:''}${e.src?' · dato fonte / non ricontrollato':''}`;}
+  else{col='var(--mute)';ic='Bus';t=e.n;m=`${km(e.len)} · attesa inclusa`;}
+  return`<li><span class="ic" style="background:${col}">${ic}</span><span><span class="t">${t}</span><br><span class="m">${nodes[e.f].n} → ${nodes[e.to].n} · ${m}</span></span><span class="d">${tm(c.tot)}</span></li>`;}
+function totals(steps){let T=0,pk=0,lk=0,bk=0,nl=0,dv=0;steps.forEach(e=>{const c=cost(e);T+=c.tot;if(e.t==='piste'){pk+=e.len;dv+=nodes[e.f].a-nodes[e.to].a}else if(e.t==='lift'){lk+=e.len;nl++}else bk+=e.len});return{T,pk,lk,bk,nl,dv};}
+function draw(steps,endNode){const gids=new Set(steps.map(e=>e.gid));
+  document.getElementById('hlL').innerHTML=steps.map(e=>`<path class="hl" d="${geo[e.gid]}"/>`).join('');
+  svg.querySelectorAll('.pst,.lft').forEach(el=>el.classList.toggle('dim',steps.length>0&&!gids.has(el.dataset.g)));
+  svg.querySelectorAll('.node.sel').forEach(el=>el.classList.remove('sel'));if(endNode){const el=document.getElementById('n-'+endNode);if(el)el.classList.add('sel');}
+  const ids=new Set();steps.forEach(e=>{ids.add(e.f);ids.add(e.to)});svg.querySelectorAll('.lbl.on,.plbl.on').forEach(el=>el.classList.remove('on'));steps.forEach(e=>{const t=document.getElementById('pl-'+e.gid);if(t)t.classList.add('on')});ids.forEach(id=>{const t=document.getElementById('t-'+id);if(t)t.classList.add('on')});if(ids.size)fit([...ids]);}
+function safety(st){if(!st.length)return '';const end=st.at(-1).to;const back=end==='ortisei'?[]:returnPath(end);if(back===null)return '<p class="note">Rientro non calcolabile con i vincoli selezionati.</p>';const all=st.concat(back),l=latest(all),buffer=Math.min(120,Math.max(0,Number(document.getElementById('buffer').value)||0));const [h,m]=document.getElementById('departure').value.split(':').map(Number);const start=Number.isFinite(h*60+m)?h*60+m:540;const lim=Math.min(l.limit,1020-l.elapsed)-buffer;return `<div class="card" style="border:1px solid var(--line);margin-top:12px"><h2>Finestra di rientro indicativa</h2><p>Partenza limite del percorso selezionato: <b>${lim>=0?clock(lim):'non fattibile'}</b> (margine ${buffer} min).</p><p>Rientro previsto a Ortisei: ${clock(start+l.elapsed)} · ${start>lim?'⚠ Margine insufficiente':'Margine teorico disponibile (non verificato)'}</p><p>Vincolo: ${l.critical?l.critical.n:'arrivo entro le 17:00'} · ${all.some(e=>e.t==='bus')?'bus senza orari verificati; risultato incompleto.':'orari mancanti sostituiti prudenzialmente con le 15:30; non è una garanzia.'}</p></div>`;}
+function render(title,sub,steps,extra){const t=totals(steps);
+  res.innerHTML=`<h2>${title}</h2><div class="sub">${sub}</div><div class="big">${tm(t.T+(extra?extra.t:0))}</div>
+  ${extra?`<div class="sub">${extra.label}</div>`:''}
+  <div class="kpis"><div><b>${km(t.pk+(extra?extra.len:0))}</b><span>in pista</span></div><div><b>${km(t.lk)}</b><span>${t.nl} impiant${t.nl===1?'o':'i'}</span></div><div><b>${(t.dv+(extra?extra.dv:0)).toLocaleString('it-IT')} m</b><span>dislivello sciato</span></div></div>
+  ${t.bk?`<p class="note">⚠ Include ${km(t.bk)} di skibus. Orari e attese da verificare.</p>`:''}
+  <ol class="steps">${steps.map(stepHTML).join('')}${extra?stepHTML(extra.e):''}</ol>
+  ${safety(steps.concat(extra?[extra.e]:[]))}<p class="note">Tempi indicativi; dati non in tempo reale. Verificare sempre aperture e orari ufficiali.</p>`;}
+function clearView(){last=null;document.getElementById('hlL').innerHTML='';svg.querySelectorAll('.dim,.sel,.on').forEach(el=>el.classList.remove('dim','sel','on'));fit(Object.keys(nodes));
+  res.innerHTML='<h2>Nessun percorso</h2><p class="sub">Scegli una destinazione dal menu, tocca una pista o un punto sulla mappa, oppure parti con un giro Sellaronda.</p>';}
+function reset(){closed.clear();document.getElementById('closedList').textContent='';document.getElementById('allowBus').checked=false;document.getElementById('avoidBlack').checked=false;document.getElementById('departure').value='09:00';document.getElementById('buffer').value='30';fromSel.value='ortisei';toSel.value='';try{localStorage.removeItem('dolo')}catch(e){}clearView();}
+function go(){save();last='go';const src=fromSel.value,v=toSel.value;if(!v){clearView();return}
+  if(v.startsWith('p:')){const e=byG[v.slice(2)];if(!allowed(e)){res.innerHTML='<h2>Pista esclusa dai vincoli</h2><p>Modifica i filtri o le chiusure manuali.</p>';draw([],null);return;}const st=path(src,e.f);if(!st){res.innerHTML='<h2>Nessun percorso trovato</h2><p>Controlla i filtri. Se necessario, abilita volontariamente autobus / skibus.</p>';draw([],null);return}
+    const pc=cost(e);const t=totals(st);
+    render(`${e.n}`,`Pista ${DN[e.d]} · ${km(e.len)} · ${ZONES[nodes[e.f].z]} — arrivi all'attacco in <b>${tm(t.T)}</b>, poi ~${tm(pc.tot)} di discesa fino a ${nodes[e.to].n}`,st,{t:pc.tot,len:e.len,dv:nodes[e.f].a-nodes[e.to].a,e,label:'tempo totale fino in fondo alla pista'});draw(st.concat([e]),e.to);}
+  else{const id=v.slice(2);const st=path(src,id);if(!st){res.innerHTML='<h2>Nessun percorso trovato</h2><p>Controlla i filtri. Se necessario, abilita volontariamente autobus / skibus.</p>';draw([],null);return}
+    render(nodes[id].n,`${nodes[id].a} m · ${ZONES[nodes[id].z]} — da ${nodes[src].n}`,st);draw(st,id);}}
+function preset(seq,name,col){last=[seq,name,col];const middle=seq;const a=path('ortisei',middle[0]),b=chain(middle),c=returnPath(middle.at(-1));if(!a||!b||!c){res.innerHTML='<h2>Giro non disponibile con questi vincoli</h2>';draw([],null);return;}const st=a.concat(b,c);render('Sellaronda '+name,'Circuito schematico da Ortisei; segui la segnaletica ufficiale. Nessuna deviazione automatica sul circuito.',st);draw(st,null);}
+function home(){last='home';const src=!toSel.value?fromSel.value:toSel.value.startsWith('p:')?byG[toSel.value.slice(2)].to:toSel.value.slice(2);const st=returnPath(src);if(!st){res.innerHTML='<h2>Nessun rientro trovato con i vincoli selezionati</h2><p>Verifica i collegamenti ufficiali e i bus.</p>';draw([],null);return;}render('Rientro a Ortisei','Da '+nodes[src].n+' · percorso con maggior margine rispetto agli orari modellati'+(st.some(e=>e.t==='bus')?' · include autobus, orari da verificare.':' · senza autobus.'),st);draw(st,'ortisei');}
+function rerun(){if(last==='home')home();else if(Array.isArray(last))preset(...last);else if(last)go();}
+fromSel.onchange=go;toSel.onchange=go;
+document.getElementById('pOr').onclick=()=>preset(ORANGE,'arancione','var(--or)');
+document.getElementById('pGr').onclick=()=>preset(GREEN,'verde','var(--gr)');
+document.getElementById('pAlpe').onclick=()=>{fromSel.value='ortisei';toSel.value='n:saltria';go();};document.getElementById('pHome').onclick=home;document.getElementById('reset').onclick=reset;
+const s=load();fromSel.value=s&&nodes[s.f]?s.f:'ortisei';toSel.value=s&&[...toSel.options].some(o=>o.value===s.t)?s.t:'';
+setVB();
+const cl=document.getElementById('closure');cl.innerHTML=Object.values(byG).map(e=>`<option value="${e.gid}">${e.n}</option>`).join('');document.getElementById('toggleClosure').onclick=()=>{closed.has(cl.value)?closed.delete(cl.value):closed.add(cl.value);document.getElementById('closedList').textContent=[...closed].map(g=>byG[g].n).join(', ');rerun();};['departure','buffer','allowBus','avoidBlack'].forEach(id=>document.getElementById(id).onchange=rerun);requestAnimationFrame(()=>{go();if(!last)fit(Object.keys(nodes));});
+}
+</script>
+</body>
+</html>
